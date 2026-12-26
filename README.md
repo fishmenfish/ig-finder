@@ -4,7 +4,7 @@
 
 **Find who doesn't follow you back — right inside Instagram, no password, no third-party server.**
 
-[![Version](https://img.shields.io/badge/version-2.1.3-244b36?style=flat-square)](ig-finder.user.js)
+[![Version](https://img.shields.io/badge/version-2.2.0-244b36?style=flat-square)](ig-finder.user.js)
 [![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-00485B?style=flat-square)](https://www.tampermonkey.net/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000?style=flat-square)](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)
@@ -25,8 +25,10 @@ A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Ins
 ## Features
 
 - 🔍 **Fast local comparison** — following vs. followers, matched by numeric account ID (username changes don't fool it)
+- 👥 **Non-followers, Fans, and Mutuals tabs** — all three lists from one scan, each with its own count and CSV export
+- 🆕 **Changes since your last scan** — new non-followers get a New badge, and username changes show the old name
 - 🎛️ **Search, filter, sort** — by username or name, verified or not, A–Z / Z–A, 50 results per page
-- 🛡️ **Whitelist** — protect accounts from results and unfollow actions, with or without `@`
+- 🛡️ **Whitelist** — protect accounts from results and unfollow actions, with or without `@`, or one click on any row
 - 💾 **Saved scans per account** — results are stored locally, separately for each Instagram account
 - 📄 **CSV export** — username, name, verified status, profile link, scan time
 - ⏯️ **Pause, resume, stop** — closing the panel doesn't kill a running scan
@@ -43,7 +45,7 @@ A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Ins
 > [!IMPORTANT]
 > **Coming from OpenUserJS? Please move to [Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder).** Future updates land there first, and the OpenUserJS listing may lag behind or stop receiving new versions. Reinstalling from Greasy Fork keeps your Tampermonkey update checks pointed at the maintained listing — your saved scans and settings stay in your browser either way.
 3. Open [instagram.com](https://www.instagram.com/) and log in.
-4. Look for the **Non-followers** button in the bottom-right corner. The panel header should read **FINDER v2.1.3**.
+4. Look for the **Non-followers** button in the bottom-right corner. The panel header should read **FINDER v2.2.0**.
 
 > [!TIP]
 > First run? Set the scan limit to **10** and confirm everything works before scanning your whole following list.
@@ -80,6 +82,7 @@ A few details worth knowing:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Accounts to check | `100` | How many following accounts the scan checks |
+| Check all following | off | Load the full following list; needed for an accurate Fans list |
 | Request delay | `3s` | Pause between list page requests |
 | Unfollow delay | `5s` | Pause between unfollow actions |
 | Whitelist | empty | Usernames (comma, space, or newline separated) hidden from results and excluded from unfollow |
@@ -129,6 +132,7 @@ One file, readable source, no install permissions beyond the userscript manager 
 
 ## Changelog
 
+- **v2.2.0** — Fans and Mutuals tabs from the same scan, New badges and username-change notes from scan-to-scan comparison, real profile pictures, one-click whitelist per row, select-all-filtered, private/public filters, and update metadata moved to Greasy Fork. Rendering is faster too: debounced search, cached whitelist parsing, and fragment-based list updates.
 - **v2.1.3** — Scan reworked: following and followers lists are compared locally after Instagram retired the per-account `friendships/show` JSON response. Far fewer requests, same safeguards.
 - **v2.1.2** — Page-session fetch first with Tampermonkey XHR fallback, `X-Requested-With` header, richer non-JSON diagnostics, unfollow moved to the JSON `friendships/destroy` route.
 - **v2.1.1** — Search, filters, whitelist, saved scans, CSV export, and controlled unfollow in a redesigned panel.

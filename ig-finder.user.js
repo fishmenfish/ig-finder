@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Instagram Non-Followers Finder
 // @namespace    https://faizmuhhh
-// @version      2.1.3
-// @description  Review non-followers with search, account-specific saved scans, export and controlled unfollow actions.
+// @version      2.2.0
+// @description  Review non-followers, fans and mutuals with search, scan-to-scan changes, account-specific saved scans, export and controlled unfollow actions.
 // @author       faizmuhhh
-// @homepageURL  https://openuserjs.org/scripts/fishmanfish/Instagram_Non-Followers_Finder
+// @homepageURL  https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder
 // @source       https://github.com/fishmenfish/ig-finder
 // @supportURL   https://github.com/fishmenfish/ig-finder/issues
-// @downloadURL  https://openuserjs.org/src/scripts/fishmanfish/Instagram_Non-Followers_Finder.user.js
-// @updateURL    https://openuserjs.org/meta/fishmanfish/Instagram_Non-Followers_Finder.meta.js
+// @downloadURL  https://update.greasyfork.org/scripts/595781/Instagram%20Non-Followers%20Finder.user.js
+// @updateURL    https://update.greasyfork.org/scripts/595781/Instagram%20Non-Followers%20Finder.meta.js
 // @match        https://www.instagram.com/*
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -29,9 +29,11 @@
     const cookie = name => document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) || '';
     const account = cookie('ds_user_id');
     const storageKey = `igNonFollowers_${account}`;
+    const historyKey = `igFinderHistory_${account}`;
     const settingsKey = `igFinderSettings_${account}`;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const state = { users: [], selected: new Set(), job: null, paused: false, stop: false, checked: 0, total: 0, unknown: 0, timestamp: null, complete: false, page: 0 };
+    const state = { users: [], fans: [], mutuals: [], tab: 'nonfollowers', followingComplete: false, diff: null, selected: new Set(), job: null, paused: false, stop: false, checked: 0, total: 0, unknown: 0, timestamp: null, complete: false, page: 0 };
+    const tabUsers = () => state.tab === 'fans' ? state.fans : state.tab === 'mutuals' ? state.mutuals : state.users;
     const pageSize = 50;
     const diagnostic = { phase: 'Ready', requests: 0, http: '-', response: '-', transport: '-', contentType: '-', finalPath: '-', message: 'No scan requests yet.' };
     let scanOutcome = '';
@@ -51,17 +53,22 @@
     function normalizeUser(user) {
         const id = user?.pk ?? user?.id;
         if (!user || (typeof id === 'number' && !Number.isSafeInteger(id)) || !/^\d+$/.test(String(id)) || !/^[a-zA-Z0-9._]{1,30}$/.test(user.username)) return null;
-        return { id: String(id), username: user.username, full_name: typeof user.full_name === 'string' ? user.full_name : '', is_verified: user.is_verified === true };
+        const pic = typeof user.profile_pic_url === 'string' && /^https:\/\/[a-z0-9.-]+\.(cdninstagram\.com|fbcdn\.net)\//i.test(user.profile_pic_url) ? user.profile_pic_url : '';
+        return { id: String(id), username: user.username, full_name: typeof user.full_name === 'string' ? user.full_name : '', is_verified: user.is_verified === true, is_private: user.is_private === true, profile_pic_url: pic };
     }
+    let whitelistCache = { raw: null, set: new Set() };
     function whitelist() {
-        return new Set($('whitelist').value.toLowerCase().split(/[\s,]+/).map(value => value.replace(/^@/, '')).filter(Boolean));
+        const raw = $('whitelist').value;
+        if (whitelistCache.raw !== raw) whitelistCache = { raw, set: new Set(raw.toLowerCase().split(/[\s,]+/).map(value => value.replace(/^@/, '')).filter(Boolean)) };
+        return whitelistCache.set;
     }
     function visibleUsers() {
         const query = $('search').value.trim().toLowerCase().replace(/^@/, '');
         const protectedNames = whitelist();
-        const users = state.users.filter(user => !protectedNames.has(user.username.toLowerCase()) &&
-            `${user.username} ${user.full_name}`.toLowerCase().includes(query) &&
-            ($('filter').value === 'all' || user.is_verified === ($('filter').value === 'verified')));
+        const filter = $('filter').value;
+        const users = tabUsers().filter(user => !protectedNames.has(user.username.toLowerCase()) &&
+            (!query || `${user.username} ${user.full_name}`.toLowerCase().includes(query)) &&
+            (filter === 'all' || (filter === 'verified' ? user.is_verified : filter === 'nonverified' ? !user.is_verified : filter === 'private' ? user.is_private : !user.is_private)));
         if ($('sort').value !== 'default') users.sort((a, b) => a.username.localeCompare(b.username) * ($('sort').value === 'asc' ? 1 : -1));
         return users;
     }
@@ -109,7 +116,12 @@
         #search { margin-bottom: 8px; } .filters select { flex: 1; font-size: 12px; } .list-tools { justify-content: space-between; margin: 14px 0 6px; }
         .select-label { display: flex; align-items: center; gap: 7px; font-weight: 400; } input[type=checkbox] { width: 16px; height: 16px; accent-color: #244b36; margin: 0; cursor: pointer; }
         #list { border-block: 1px solid #dfe5d9; } .row { display: flex; gap: 11px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e9e0; } .row:last-child { border-bottom: 0; }
-        .avatar { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: #e5ebdf; color: #435b3e; display: grid; place-items: center; font-weight: 650; font-size: 12px; }
+        .avatar { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: #e5ebdf; color: #435b3e; display: grid; place-items: center; font-weight: 650; font-size: 12px; overflow: hidden; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 14px; } .tabs button { flex: 1; padding: 8px 4px; font-size: 12px; }
+        .tabs button[aria-selected=true] { background: #244b36; color: #fff; border-color: #244b36; }
+        .chip { display: inline-block; font-size: 10px; font-weight: 700; color: #7a4a12; background: #f7e8c9; border-radius: 20px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+        .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
         .identity { flex: 1; min-width: 0; } .identity a { display: block; font-size: 13px; color: #233c29; font-weight: 650; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .identity a:hover { text-decoration: underline; }
         .identity p { font-size: 11px; color: #616b5e; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .empty { padding: 28px 12px; text-align: center; } .empty strong { display: block; margin-bottom: 5px; font-size: 14px; }
@@ -120,12 +132,14 @@
       </style>
       <button id="launcher" class="primary" aria-expanded="false" aria-controls="panel"><span class="mark" aria-hidden="true">nf</span> Non-followers</button>
       <section id="panel" lang="en" role="region" aria-label="Non-followers finder" hidden>
-        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.1.3</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
-        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.1.3</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
+        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.2.0</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
+        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.2.0</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
         <div class="body">
-          <div class="overview"><span id="count">0</span><span class="muted">accounts not following you back<br><span id="scanned">No scans yet</span></span></div>
+          <div class="overview"><span id="count">0</span><span class="muted"><span id="countLabel">accounts not following you back</span><br><span id="scanned">No scans yet</span></span></div>
+          <div class="tabs" role="tablist" aria-label="Result lists"><button id="tab-nonfollowers" role="tab" aria-selected="true">Non-followers</button><button id="tab-fans" role="tab" aria-selected="false">Fans</button><button id="tab-mutuals" role="tab" aria-selected="false">Mutuals</button></div>
           <details><summary>Scan settings & whitelist</summary><div class="settings">
             <label>Accounts to check<input id="limit" type="number" min="1" max="100000" value="100" step="1"></label>
+            <label class="select-label"><input id="fullScan" type="checkbox"> Check all following (needed for an accurate Fans list)</label>
             <label>Request delay (seconds)<input id="delay" type="number" min="2" max="60" value="3" step="1"></label>
             <label>Unfollow delay (seconds)<input id="unfollowDelay" type="number" min="3" max="120" value="5" step="1"></label>
             <p class="muted">Delays do not guarantee protection from Instagram limits.</p>
@@ -135,17 +149,17 @@
           <div class="actions"><button id="start" class="primary">Start scan</button><button id="pause" hidden>Pause</button><button id="stop" class="danger" hidden>Stop</button></div>
           <progress id="progress" value="0" max="1" aria-label="Scan progress"></progress>
           <input id="search" type="search" aria-label="Search username or name" placeholder="Search username or name…">
-          <div class="filters"><select id="filter" aria-label="Verification filter"><option value="all">All accounts</option><option value="verified">Verified</option><option value="nonverified">Not verified</option></select><select id="sort" aria-label="Sort order"><option value="default">Scan order</option><option value="asc">Username A–Z</option><option value="desc">Username Z–A</option></select></div>
-          <div class="list-tools"><label class="select-label"><input id="selectAll" type="checkbox"> Select this page</label><span id="filtered" class="muted">0 shown</span></div>
+          <div class="filters"><select id="filter" aria-label="Verification filter"><option value="all">All accounts</option><option value="verified">Verified</option><option value="nonverified">Not verified</option><option value="private">Private</option><option value="public">Public</option></select><select id="sort" aria-label="Sort order"><option value="default">Scan order</option><option value="asc">Username A–Z</option><option value="desc">Username Z–A</option></select></div>
+          <div class="list-tools"><label class="select-label"><input id="selectAll" type="checkbox"> Select this page</label><button id="selectFiltered" class="small">Select all filtered</button><span id="filtered" class="muted">0 shown</span></div>
           <div id="list"></div>
           <div class="pagination" id="pagination" hidden><button id="prev" class="small">Previous</button><span id="pageInfo"></span><button id="next" class="small">Next</button></div>
         </div>
-        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.1.3</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
+        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.2.0</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
       </section>`;
     document.body.appendChild(host);
     const $ = id => root.getElementById(id);
     function updateDiagnostic() {
-        $('diagnosticText').value = `IG Finder v2.1.3\nScan transport: ${diagnostic.transport}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nContent-Type: ${diagnostic.contentType} | Final path: ${diagnostic.finalPath}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
+        $('diagnosticText').value = `IG Finder v2.2.0\nScan transport: ${diagnostic.transport}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nContent-Type: ${diagnostic.contentType} | Final path: ${diagnostic.finalPath}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
     }
     const status = (message, error = false) => {
         const text = message || 'The browser returned an error without a message.';
@@ -153,18 +167,22 @@
         diagnostic.message = text; updateDiagnostic();
         if (error) $('diagnostics').open = true;
         // Log only our message, never cookies, request URLs with tokens, or response bodies.
-        if (error) console.error(`[IG Finder v2.1.3] ${text}`);
+        if (error) console.error(`[IG Finder v2.2.0] ${text}`);
     };
+    const settingIds = ['limit', 'delay', 'unfollowDelay', 'whitelist', 'fullScan'];
+    const saveSettings = () => write(settingsKey, Object.fromEntries(settingIds.map(key => [key, key === 'fullScan' ? $(key).checked : $(key).value])));
     const settings = read(settingsKey, {});
-    for (const id of ['limit', 'delay', 'unfollowDelay', 'whitelist']) {
-        if (settings && settings[id] != null) $(id).value = String(settings[id]);
-        $(id).addEventListener('change', () => {
-            write(settingsKey, Object.fromEntries(['limit', 'delay', 'unfollowDelay', 'whitelist'].map(key => [key, $(key).value])));
-            state.page = 0; render();
-        });
+    for (const id of settingIds) {
+        if (settings && settings[id] != null) { if (id === 'fullScan') $(id).checked = settings[id] === true; else $(id).value = String(settings[id]); }
+        $(id).addEventListener('change', () => { saveSettings(); state.page = 0; render(); });
     }
     function save() {
-        write(storageKey, { timestamp: state.timestamp, data: state.users, checked: state.checked, total: state.total, unknown: state.unknown, complete: state.complete });
+        write(storageKey, { timestamp: state.timestamp, data: state.users, fans: state.fans, mutuals: state.mutuals, followingComplete: state.followingComplete, diff: state.diff, checked: state.checked, total: state.total, unknown: state.unknown, complete: state.complete });
+    }
+    function updateBulk() {
+        const busy = Boolean(state.job);
+        $('bulk').disabled = busy || state.selected.size === 0 || state.tab === 'fans';
+        $('bulk').textContent = `Unfollow selected (${state.selected.size})`;
     }
     function render() {
         const users = visibleUsers();
@@ -174,43 +192,62 @@
         state.page = Math.max(0, Math.min(state.page, Math.ceil(users.length / pageSize) - 1));
         const page = users.slice(state.page * pageSize, (state.page + 1) * pageSize);
         const busy = Boolean(state.job);
-        $('count').textContent = state.users.filter(user => !protectedNames.has(user.username.toLowerCase())).length.toLocaleString();
-        $('scanned').textContent = state.timestamp ? `${state.checked.toLocaleString()} checked${scanOutcome ? ` · ${scanOutcome}` : state.complete ? '' : ' · partial results'}${state.unknown ? ` · ${state.unknown} unknown` : ''}` : 'No scans yet';
+        const visibleCount = list => list.filter(user => !protectedNames.has(user.username.toLowerCase())).length;
+        $('count').textContent = visibleCount(tabUsers()).toLocaleString();
+        $('countLabel').textContent = state.tab === 'fans' ? 'fans you do not follow back' : state.tab === 'mutuals' ? 'mutual accounts' : 'accounts not following you back';
+        for (const tab of ['nonfollowers', 'fans', 'mutuals']) {
+            const list = tab === 'fans' ? state.fans : tab === 'mutuals' ? state.mutuals : state.users;
+            $(`tab-${tab}`).textContent = `${tab === 'nonfollowers' ? 'Non-followers' : tab === 'fans' ? 'Fans' : 'Mutuals'} (${visibleCount(list).toLocaleString()})`;
+            $(`tab-${tab}`).setAttribute('aria-selected', String(state.tab === tab));
+        }
+        $('scanned').textContent = state.timestamp ? `${state.checked.toLocaleString()} checked${scanOutcome ? ` · ${scanOutcome}` : state.complete ? '' : ' · partial results'}${state.unknown ? ` · ${state.unknown} unknown` : ''}${state.diff?.newIds?.length ? ` · ${state.diff.newIds.length} new since last scan` : ''}${state.tab === 'fans' && !state.followingComplete ? ' · enable "Check all following" for an accurate Fans list' : ''}` : 'No scans yet';
         $('progress').max = state.total || 1;
-        $('progress').value = state.checked;
+        if (state.job === 'scan' && !state.complete) $('progress').removeAttribute('value'); else $('progress').value = state.checked;
         $('start').disabled = busy;
         $('load').disabled = busy;
-        for (const id of ['limit', 'delay', 'unfollowDelay', 'whitelist']) $(id).disabled = busy;
+        for (const id of settingIds) $(id).disabled = busy;
         $('pause').hidden = !busy;
         $('pause').textContent = state.paused ? 'Resume' : 'Pause';
         $('pause').disabled = state.stop;
         $('stop').hidden = !busy;
         $('stop').disabled = state.stop;
         $('export').disabled = users.length === 0;
-        $('bulk').disabled = busy || state.selected.size === 0;
-        $('bulk').textContent = `Unfollow selected (${state.selected.size})`;
+        $('selectFiltered').disabled = busy || !users.length || state.tab === 'fans';
+        updateBulk();
         $('filtered').textContent = `${users.length} results`;
         $('selectAll').disabled = busy || !page.length;
         $('selectAll').checked = page.length > 0 && page.every(user => state.selected.has(user.id));
         $('selectAll').indeterminate = page.some(user => state.selected.has(user.id)) && !$('selectAll').checked;
-        $('list').replaceChildren();
+        const fragment = document.createDocumentFragment();
         if (!page.length) {
             const empty = document.createElement('div'); empty.className = 'empty';
             const title = document.createElement('strong'); title.textContent = state.timestamp ? 'No accounts to display' : 'Get to know your circle';
             const text = document.createElement('p'); text.className = 'muted'; text.textContent = state.timestamp ? 'Check your filters and whitelist, or start a new scan.' : 'Start a scan to see who does not follow you back.';
-            empty.append(title, text); $('list').append(empty);
+            empty.append(title, text); fragment.append(empty);
         }
         for (const user of page) {
             const row = document.createElement('div'); row.className = 'row';
-            const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = state.selected.has(user.id); checkbox.disabled = busy; checkbox.setAttribute('aria-label', `Select ${user.username}`);
-            checkbox.onchange = () => { checkbox.checked ? state.selected.add(user.id) : state.selected.delete(user.id); render(); };
-            const avatar = document.createElement('span'); avatar.className = 'avatar'; avatar.textContent = user.username.slice(0, 2).toUpperCase(); avatar.setAttribute('aria-hidden', 'true');
+            const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = state.selected.has(user.id); checkbox.disabled = busy || state.tab === 'fans'; checkbox.setAttribute('aria-label', `Select ${user.username}`);
+            checkbox.onchange = () => { checkbox.checked ? state.selected.add(user.id) : state.selected.delete(user.id); updateBulk();
+                const pageUsers = visibleUsers().slice(state.page * pageSize, (state.page + 1) * pageSize);
+                $('selectAll').checked = pageUsers.length > 0 && pageUsers.every(item => state.selected.has(item.id));
+                $('selectAll').indeterminate = pageUsers.some(item => state.selected.has(item.id)) && !$('selectAll').checked; };
+            const avatar = document.createElement('span'); avatar.className = 'avatar'; avatar.setAttribute('aria-hidden', 'true');
+            if (user.profile_pic_url) { const img = document.createElement('img'); img.src = user.profile_pic_url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onerror = () => { img.remove(); avatar.textContent = user.username.slice(0, 2).toUpperCase(); }; avatar.append(img); }
+            else avatar.textContent = user.username.slice(0, 2).toUpperCase();
             const identity = document.createElement('div'); identity.className = 'identity';
             const link = document.createElement('a'); link.href = `https://www.instagram.com/${encodeURIComponent(user.username)}/`; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = `@${user.username}${user.is_verified ? ' ✓' : ''}`;
-            const name = document.createElement('p'); name.textContent = user.full_name || 'Instagram account'; identity.append(link, name);
-            const button = document.createElement('button'); button.className = 'small danger'; button.textContent = 'Unfollow'; button.disabled = busy; button.setAttribute('aria-label', `Unfollow ${user.username}`); button.onclick = () => unfollow([user]);
-            row.append(checkbox, avatar, identity, button); $('list').append(row);
+            if (state.tab === 'nonfollowers' && state.diff?.newIds?.includes(user.id)) { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = 'New'; link.append(chip); }
+            const changedFrom = state.diff?.changed?.[user.id];
+            const name = document.createElement('p'); name.textContent = `${user.full_name || 'Instagram account'}${user.is_private ? ' · Private' : ''}${changedFrom ? ` · was @${changedFrom}` : ''}`; identity.append(link, name);
+            const actions = document.createElement('span'); actions.className = 'row-actions';
+            const protect = document.createElement('button'); protect.className = 'small'; protect.textContent = 'Whitelist'; protect.disabled = busy; protect.setAttribute('aria-label', `Whitelist ${user.username}`);
+            protect.onclick = () => { const box = $('whitelist'); box.value = [box.value.trim(), user.username].filter(Boolean).join(', '); saveSettings(); state.page = 0; render(); status(`@${user.username} added to the whitelist.`); };
+            actions.append(protect);
+            if (state.tab !== 'fans') { const button = document.createElement('button'); button.className = 'small danger'; button.textContent = 'Unfollow'; button.disabled = busy; button.setAttribute('aria-label', `Unfollow ${user.username}`); button.onclick = () => unfollow([user]); actions.append(button); }
+            row.append(checkbox, avatar, identity, actions); fragment.append(row);
         }
+        $('list').replaceChildren(fragment);
         $('pagination').hidden = users.length <= pageSize;
         $('pageInfo').textContent = `${state.page + 1} / ${Math.max(1, Math.ceil(users.length / pageSize))}`;
         $('prev').disabled = state.page === 0; $('next').disabled = (state.page + 1) * pageSize >= users.length;
@@ -224,7 +261,11 @@
     $('close').onclick = () => toggle(false);
     root.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); toggle(false); } });
     if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Open Non-followers Finder', () => toggle(true));
-    for (const id of ['search', 'filter', 'sort']) $(id).addEventListener(id === 'search' ? 'input' : 'change', () => { state.page = 0; render(); });
+    for (const tab of ['nonfollowers', 'fans', 'mutuals']) $(`tab-${tab}`).onclick = () => { state.tab = tab; state.page = 0; state.selected.clear(); render(); };
+    let searchTimer = null;
+    $('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.page = 0; render(); }, 120); });
+    for (const id of ['filter', 'sort']) $(id).addEventListener('change', () => { state.page = 0; render(); });
+    $('selectFiltered').onclick = () => { for (const user of visibleUsers()) state.selected.add(user.id); render(); };
     $('prev').onclick = () => { state.page--; render(); };
     $('next').onclick = () => { state.page++; render(); };
     $('selectAll').onchange = () => {
@@ -388,7 +429,7 @@
             if (data.next_max_id != null && typeof data.next_max_id !== 'string') throw new Error('Invalid Instagram list cursor.');
             if (!data.users.length) {
                 if (collected.length > 0 || data.next_max_id) throw new Error(`Instagram ${kind} pagination returned an empty page. Results are incomplete.`);
-                return collected;
+                return { entries: collected, exhausted: true };
             }
             const previousCount = collected.length;
             for (const rawUser of data.users) {
@@ -401,13 +442,14 @@
             }
             if (collected.length === previousCount) throw new Error(`Instagram ${kind} pagination is not advancing. Results are incomplete.`);
             status(`Loading your ${kind} list… ${collected.length.toLocaleString()} loaded.`);
-            if (!data.next_max_id || (limitCount != null && collected.length >= limitCount)) break;
+            if (!data.next_max_id) return { entries: collected, exhausted: true };
+            if (limitCount != null && collected.length >= limitCount) break;
             if (cursors.has(data.next_max_id)) throw new Error(`Instagram ${kind} pagination is not advancing. Results are incomplete.`);
             cursors.add(data.next_max_id);
             cursor = data.next_max_id;
             await delay(wait);
         }
-        return collected;
+        return { entries: collected, exhausted: false };
     }
     async function verifyEmptyList(kind, countField, wait) {
         status(`${kind === 'following' ? 'Following' : 'Followers'} list is empty. Checking the count on your profile…`);
@@ -423,29 +465,52 @@
         try {
             diagnostic.phase = 'Checking login and settings'; diagnostic.requests = 0; diagnostic.http = '-'; diagnostic.response = '-';
             status('Starting scan…');
-            assertAccount(); const limit = number('limit'); const wait = number('delay') * 1000;
-            state.users = []; state.selected.clear(); state.checked = 0; state.total = limit; state.unknown = 0; state.timestamp = Date.now(); state.complete = false; state.page = 0;
+            assertAccount(); const limit = $('fullScan').checked ? null : number('limit'); const wait = number('delay') * 1000;
+            state.users = []; state.fans = []; state.mutuals = []; state.diff = null; state.followingComplete = false;
+            state.selected.clear(); state.checked = 0; state.total = limit || 0; state.unknown = 0; state.timestamp = Date.now(); state.complete = false; state.page = 0;
             scanOutcome = 'scanning'; started = true; begin('scan'); status('Loading your following list… Each request has a 25-second timeout.');
-            const candidates = await fetchFriendshipList('following', limit, wait);
+            const followingResult = await fetchFriendshipList('following', limit, wait);
+            const candidates = followingResult.entries;
+            state.followingComplete = followingResult.exhausted;
             if (!candidates.length) await verifyEmptyList('following', 'following_count', wait);
-            let followerIds = null;
-            if (candidates.some(candidate => typeof candidate.follows !== 'boolean')) {
-                status('Loading your followers list to compare…');
-                await delay(wait);
-                const followers = await fetchFriendshipList('followers', null, wait);
-                if (!followers.length && candidates.length) await verifyEmptyList('followers', 'follower_count', wait);
-                followerIds = new Set(followers.map(entry => entry.user.id));
-            }
+            status('Loading your followers list to compare…');
+            await delay(wait);
+            const followers = (await fetchFriendshipList('followers', null, wait)).entries;
+            if (!followers.length && candidates.length) await verifyEmptyList('followers', 'follower_count', wait);
             await checkpoint();
+            const followerIds = new Set(followers.map(entry => entry.user.id));
+            const followingIds = new Set(candidates.map(candidate => candidate.user.id));
             for (const candidate of candidates) {
-                const follows = typeof candidate.follows === 'boolean' ? candidate.follows : followerIds.has(candidate.user.id);
                 state.checked++;
-                if (candidate.following !== false && follows === false) state.users.push(candidate.user);
+                if (candidate.following === false) continue;
+                (followerIds.has(candidate.user.id) ? state.mutuals : state.users).push(candidate.user);
             }
+            // Fans are only accurate when the whole following list was loaded;
+            // a truncated list would label mutuals beyond the limit as fans.
+            if (state.followingComplete) state.fans = followers.filter(entry => !followingIds.has(entry.user.id)).map(entry => entry.user);
             state.complete = true; state.total = state.checked;
+            // Diff against the previous complete scan, matched by account ID so
+            // username changes show up instead of looking like new accounts.
+            const history = read(historyKey, null);
+            if (history && Array.isArray(history.nonfollowerIds) && history.usernames) {
+                const previousNonfollowers = new Set(history.nonfollowerIds);
+                const changed = {};
+                for (const entry of [...candidates, ...followers]) {
+                    const before = history.usernames[entry.user.id];
+                    if (before && before !== entry.user.username) changed[entry.user.id] = before;
+                }
+                state.diff = {
+                    previousTimestamp: Number.isFinite(history.timestamp) ? history.timestamp : null,
+                    newIds: state.users.filter(user => !previousNonfollowers.has(user.id)).map(user => user.id),
+                    changed
+                };
+            }
+            const usernames = {};
+            for (const entry of [...candidates, ...followers]) usernames[entry.user.id] = entry.user.username;
+            write(historyKey, { timestamp: state.timestamp, nonfollowerIds: state.users.map(user => user.id), followerIds: [...followerIds], usernames });
             scanOutcome = 'complete'; diagnostic.phase = 'Complete';
             save(); render();
-            status(`Scan complete: ${state.checked} accounts checked, ${state.users.length} not following you back.`);
+            status(`Scan complete: ${state.checked} accounts checked, ${state.users.length} not following you back${state.followingComplete ? `, ${state.fans.length} fans` : ''}, ${state.mutuals.length} mutuals.${state.diff?.newIds?.length ? ` ${state.diff.newIds.length} new since your last scan.` : ''}`);
         } catch (error) {
             const stopped = error?.name === 'AbortError';
             scanOutcome = stopped ? 'stopped' : 'scan failed';
@@ -459,7 +524,7 @@
         try {
             assertAccount(); const wait = number('unfollowDelay') * 1000;
             const protectedNames = whitelist();
-            const targets = users.filter(user => state.users.some(item => item.id === user.id) && !protectedNames.has(user.username.toLowerCase()));
+            const targets = users.filter(user => [...state.users, ...state.mutuals].some(item => item.id === user.id) && !protectedNames.has(user.username.toLowerCase()));
             if (!targets.length) return;
             const preview = targets.slice(0, 8).map(user => `@${user.username}`).join('\n');
             if (!window.confirm(`Unfollow these ${targets.length} accounts?\n\n${preview}${targets.length > 8 ? `\n…and ${targets.length - 8} other selected accounts.` : ''}\n\nScan results may change. The process stops if Instagram rejects a request.`)) return;
@@ -468,7 +533,7 @@
                 await checkpoint(); status(`Unfollow @${user.username} (${done + 1}/${targets.length})…`);
                 const result = await request(`/api/v1/friendships/destroy/${user.id}/`, 'POST');
                 if (result.status !== 'ok' || result.friendship_status?.following === true) throw new Error(`Unfollow @${user.username} was not confirmed by Instagram.`);
-                state.users = state.users.filter(item => item.id !== user.id); state.selected.delete(user.id); done++; save(); render();
+                state.users = state.users.filter(item => item.id !== user.id); state.mutuals = state.mutuals.filter(item => item.id !== user.id); state.selected.delete(user.id); done++; save(); render();
                 if (done < targets.length) await delay(wait);
             }
             status(`${done} accounts successfully unfollowed.`);
@@ -481,11 +546,18 @@
         try {
             assertAccount(); const saved = read(storageKey, null);
             if (!saved || !Array.isArray(saved.data)) throw new Error('No saved results for this account yet.');
-            const users = saved.data.map(normalizeUser);
-            if (users.some(user => !user)) throw new Error('Saved data is invalid. Run a new scan.');
-            state.users = [...new Map(users.map(user => [user.id, user])).values()]; state.selected.clear(); state.page = 0;
+            const cleanList = list => {
+                if (!Array.isArray(list)) return [];
+                const mapped = list.map(normalizeUser);
+                if (mapped.some(user => !user)) throw new Error('Saved data is invalid. Run a new scan.');
+                return [...new Map(mapped.map(user => [user.id, user])).values()];
+            };
+            state.users = cleanList(saved.data); state.fans = cleanList(saved.fans); state.mutuals = cleanList(saved.mutuals);
+            state.followingComplete = saved.followingComplete === true;
+            state.diff = saved.diff && Array.isArray(saved.diff.newIds) ? saved.diff : null;
+            state.selected.clear(); state.page = 0;
             state.timestamp = Number.isFinite(saved.timestamp) ? saved.timestamp : Date.now();
-            state.checked = Number.isFinite(saved.checked) && saved.checked >= 0 ? saved.checked : users.length;
+            state.checked = Number.isFinite(saved.checked) && saved.checked >= 0 ? saved.checked : state.users.length;
             state.total = Number.isFinite(saved.total) && saved.total >= state.checked ? saved.total : state.checked;
             state.unknown = Number.isFinite(saved.unknown) && saved.unknown >= 0 ? saved.unknown : 0;
             state.complete = saved.complete === true;
@@ -499,9 +571,9 @@
             // Quote CSV fields and neutralize spreadsheet formulas in display names.
             const cell = value => `"${String(value).replace(/^[\s]*[=+@-]/, match => `'${match}`).replace(/"/g, '""')}"`;
             const users = visibleUsers();
-            const rows = [['username', 'name', 'verified', 'profile', 'scan_time', 'partial'], ...users.map(user => [user.username, user.full_name, user.is_verified, `https://www.instagram.com/${user.username}/`, new Date(state.timestamp).toISOString(), !state.complete])];
+            const rows = [['username', 'name', 'verified', 'private', 'list', 'profile', 'scan_time', 'partial'], ...users.map(user => [user.username, user.full_name, user.is_verified, user.is_private, state.tab, `https://www.instagram.com/${user.username}/`, new Date(state.timestamp).toISOString(), !state.complete])];
             const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-            const link = document.createElement('a'); link.href = url; link.download = `instagram-non-followers-${account}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const link = document.createElement('a'); link.href = url; link.download = `instagram-${state.tab}-${account}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
             status(`${users.length} matching accounts exported to CSV.`);
         } catch (error) { status(error.message, true); }
     };

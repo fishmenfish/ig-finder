@@ -1,10 +1,12 @@
 <div align="center">
 
+![Instagram Non-Followers Finder](docs/assets/banner.svg)
+
 # Instagram Non-Followers Finder
 
-**Find who doesn't follow you back — right inside Instagram, no password, no third-party server.**
+**Find who doesn't follow you back, right inside Instagram. No password, no third-party server.**
 
-[![Version](https://img.shields.io/badge/version-2.2.0-244b36?style=flat-square)](ig-finder.user.js)
+[![Version](https://img.shields.io/badge/version-2.2.0-5b21b6?style=flat-square)](ig-finder.user.js)
 [![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-00485B?style=flat-square)](https://www.tampermonkey.net/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000?style=flat-square)](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)
@@ -15,35 +17,52 @@
 
 </div>
 
----
+```text
+$ ig-finder scan --check-all-following
+  following 842 · followers 731 · compared locally by account ID
+  non-followers 164 · fans 53 · mutuals 678
+  new since last scan: 3
+  nothing left your browser.
+```
 
-A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Instagram on the web. It reads your following and followers lists through your own logged-in session, compares them locally in your browser, and shows you exactly who isn't following you back — with search, filters, a whitelist, saved results, CSV export, and careful, confirmed unfollow actions.
+A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Instagram on the web. It reads your following and followers lists through your own logged-in session, compares them locally in your browser, and shows you exactly who isn't following you back, with search, filters, a whitelist, saved results, CSV export, and careful, confirmed unfollow actions.
+
+![Panel example](docs/assets/terminal.svg)
 
 > [!NOTE]
 > Your data never leaves your browser. There is no backend, no analytics, and the script never asks for your password. It only talks to `www.instagram.com`, using the session you already have open.
 
 ## Features
 
-- 🔍 **Fast local comparison** — following vs. followers, matched by numeric account ID (username changes don't fool it)
-- 👥 **Non-followers, Fans, and Mutuals tabs** — all three lists from one scan, each with its own count and CSV export
-- 🆕 **Changes since your last scan** — new non-followers get a New badge, and username changes show the old name
-- 🎛️ **Search, filter, sort** — by username or name, verified or not, A–Z / Z–A, 50 results per page
-- 🛡️ **Whitelist** — protect accounts from results and unfollow actions, with or without `@`, or one click on any row
-- 💾 **Saved scans per account** — results are stored locally, separately for each Instagram account
-- 📄 **CSV export** — username, name, verified status, profile link, scan time
-- ⏯️ **Pause, resume, stop** — closing the panel doesn't kill a running scan
-- 👆 **Controlled unfollow** — one by one or selected in bulk, always behind a confirmation, never auto-retried
-- 🩺 **Built-in diagnostics** — when Instagram misbehaves, the details panel shows the stage, transport, HTTP status, content type, and final path, so bug reports actually say something
+| | |
+| --- | --- |
+| `compare` | Following vs. followers, matched by numeric account ID, so username changes don't fool it |
+| `tabs` | Non-followers, Fans, and Mutuals from one scan, each with its own count and CSV export |
+| `diff` | New non-followers get a New badge; username changes show the old name |
+| `search` | Filter and sort by username or name, verified, private, A-Z / Z-A, 50 per page |
+| `whitelist` | Protect accounts from results and unfollow, typed in or one click on any row |
+| `saved` | Scans stored locally, separately for each Instagram account |
+| `export` | CSV with username, name, verified status, profile link, scan time |
+| `control` | Pause, resume, stop; closing the panel doesn't kill a running scan |
+| `unfollow` | One by one or selected in bulk, always behind a confirmation, never auto-retried |
+| `diagnostics` | Stage, transport, HTTP status, content type, and final path when Instagram misbehaves |
 
 ## Install
 
+```text
+1. install Tampermonkey
+2. install this script from Greasy Fork (recommended)
+3. open instagram.com, log in, look bottom-right: [ Non-followers ]
+```
+
 1. Install [Tampermonkey](https://www.tampermonkey.net/) for your browser.
 2. Install the script, either from:
-   - **[Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)** — recommended home for installs and updates, synced automatically from this repository, or
-   - **[GitHub raw file](https://raw.githubusercontent.com/fishmenfish/ig-finder/main/ig-finder.user.js)** — always the latest version in this repo.
+   - **[Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)**, the recommended home for installs and updates, synced automatically from this repository, or
+   - **[GitHub raw file](https://raw.githubusercontent.com/fishmenfish/ig-finder/main/ig-finder.user.js)**, always the latest version in this repo.
 
 > [!IMPORTANT]
-> **Coming from OpenUserJS? Please move to [Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder).** Future updates land there first, and the OpenUserJS listing may lag behind or stop receiving new versions. Reinstalling from Greasy Fork keeps your Tampermonkey update checks pointed at the maintained listing — your saved scans and settings stay in your browser either way.
+> **Coming from OpenUserJS? Please move to [Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder).** Future updates land there first, and the OpenUserJS listing may lag behind or stop receiving new versions. Reinstalling from Greasy Fork keeps your Tampermonkey update checks pointed at the maintained listing. Your saved scans and settings stay in your browser either way.
+
 3. Open [instagram.com](https://www.instagram.com/) and log in.
 4. Look for the **Non-followers** button in the bottom-right corner. The panel header should read **FINDER v2.2.0**.
 
@@ -52,30 +71,32 @@ A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Ins
 
 ## Quick start
 
+```text
+open panel -> set accounts to check -> start scan -> review -> whitelist / export / unfollow
+```
+
 1. Open the **Non-followers** panel.
-2. Set **Accounts to check** — this is how many of your following accounts get checked, not how many non-followers you expect to find.
+2. Set **Accounts to check**. This is how many of your following accounts get checked, not how many non-followers you expect to find.
 3. Click **Start scan** and watch it load your following list, then your followers list.
 4. Review the results. Search, filter, or whitelist anyone you want to keep.
 5. Optionally select accounts and hit **Unfollow selected**, or export the list to CSV.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Following list<br/>up to your limit] --> C{Compare locally<br/>by account ID}
-    B[Followers list<br/>full list] --> C
-    C --> D[Not following<br/>you back]
-    C --> E[Mutuals<br/>hidden]
+![How it works](docs/assets/workflow.svg)
+
+```text
+following list ──┐
+                 ├─> compare locally by account ID ─> non-followers / fans / mutuals
+followers list ──┘
 ```
 
-The script pages through `/api/v1/friendships/{account}/following/` and `/api/v1/friendships/{account}/followers/` (50 accounts per page, following `next_max_id` cursors), then does the comparison in your browser. That's a handful of list requests instead of one check per account — faster, and much gentler on Instagram's rate limits.
-
-A few details worth knowing:
+The script pages through `/api/v1/friendships/{account}/following/` and `/api/v1/friendships/{account}/followers/` (50 accounts per page, following `next_max_id` cursors), then does the comparison in your browser. That's a handful of list requests instead of one check per account: faster, and much gentler on Instagram's rate limits.
 
 - **Requests look like Instagram's own web app.** Reads go through your page session first (`fetch` with credentials, `X-IG-App-ID` and `X-Requested-With` headers), with `GM_xmlhttpRequest` as a fallback if fetch is blocked or returns non-JSON. Both are restricted to `www.instagram.com`.
-- **Dead endpoints stay dead.** The old per-account `friendships/show/{id}/` check now answers with an HTML redirect instead of JSON, and `show_many` doesn't include `followed_by` — which is exactly why the scan compares lists locally instead.
+- **Dead endpoints stay dead.** The old per-account `friendships/show/{id}/` check now answers with an HTML redirect instead of JSON, and `show_many` doesn't include `followed_by`, which is exactly why the scan compares lists locally instead.
 - **Empty means verified.** If a list comes back empty, the script checks your profile counts before believing it. Incomplete data, empty continuation pages, repeated cursors, or mismatched identity fail the scan safely instead of inventing results.
-- **Unfollow uses the JSON route.** `POST /api/v1/friendships/destroy/{id}/` on your page session, one account at a time, with your chosen delay, and never automatically retried — a lost response might still have gone through.
+- **Unfollow uses the JSON route.** `POST /api/v1/friendships/destroy/{id}/` on your page session, one account at a time, with your chosen delay, and never automatically retried. A lost response might still have gone through.
 
 ## Settings
 
@@ -91,6 +112,10 @@ Settings and saved results are stored locally per Instagram account, so switchin
 
 ## Safety & privacy
 
+```text
+local only · no credentials · you confirm every unfollow · backs off when told
+```
+
 - **Local only.** Scans, settings, and results live in your browser's userscript storage. Nothing is sent anywhere except Instagram itself.
 - **No credentials.** The script uses your existing Instagram session. It never sees or stores your password, and diagnostics never log cookies, tokens, or response bodies.
 - **You confirm every unfollow.** Nothing is unfollowed automatically, whitelisted accounts are always excluded, and the queue stops the moment Instagram rejects a request.
@@ -99,7 +124,7 @@ Settings and saved results are stored locally per Instagram account, so switchin
 
 ## Troubleshooting
 
-Open **Scan details** in the panel first — it shows exactly where things stopped. Then match it up:
+Open **Scan details** in the panel first. It shows exactly where things stopped. Then match it up:
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
@@ -109,14 +134,14 @@ Open **Scan details** in the panel first — it shows exactly where things stopp
 | HTTP 429 | Rate limit reached | Stop and try again later; raise the request delay |
 | HTTP 401 / 403 | Session or access denied | Re-login and check for verification prompts |
 | Empty list but profile shows counts | Instagram returned incomplete data | Wait a bit and rescan; the script refuses to guess |
-| Scan is slow | Large followers list, paged 50 at a time with delays | Lower the request delay a little, or just let it run — you can close the panel |
+| Scan is slow | Large followers list, paged 50 at a time with delays | Lower the request delay a little, or just let it run; you can close the panel |
 
-Still stuck? [Open an issue](https://github.com/fishmenfish/ig-finder/issues) and paste the **Scan details** text — it contains no cookies or tokens, just the stage, status, and transport.
+Still stuck? [Open an issue](https://github.com/fishmenfish/ig-finder/issues) and paste the **Scan details** text. It contains no cookies or tokens, just the stage, status, and transport.
 
 ## FAQ
 
 **Does it work on private accounts?**
-Yes — it's your own account and your own lists, read through your own session.
+Yes. It's your own account and your own lists, read through your own session.
 
 **Why does it load my full followers list even for a small scan limit?**
 Because absence from the followers list is the proof someone doesn't follow you back. A partial followers list would produce false positives, and false positives get people unfollowed by mistake.
@@ -132,6 +157,13 @@ One file, readable source, no install permissions beyond the userscript manager 
 
 ## Changelog
 
+```text
+v2.2.0  fans + mutuals tabs, scan diff badges, profile pictures, greasy fork updates
+v2.1.3  scan reworked: lists compared locally, far fewer requests
+v2.1.2  page-session fetch first, richer diagnostics, json unfollow route
+v2.1.1  search, filters, whitelist, saved scans, csv export, controlled unfollow
+```
+
 - **v2.2.0** — Fans and Mutuals tabs from the same scan, New badges and username-change notes from scan-to-scan comparison, real profile pictures, one-click whitelist per row, select-all-filtered, private/public filters, and update metadata moved to Greasy Fork. Rendering is faster too: debounced search, cached whitelist parsing, and fragment-based list updates.
 - **v2.1.3** — Scan reworked: following and followers lists are compared locally after Instagram retired the per-account `friendships/show` JSON response. Far fewer requests, same safeguards.
 - **v2.1.2** — Page-session fetch first with Tampermonkey XHR fallback, `X-Requested-With` header, richer non-JSON diagnostics, unfollow moved to the JSON `friendships/destroy` route.
@@ -145,12 +177,11 @@ I am the original author of this script on [Greasy Fork](https://greasyfork.org/
 
 | File | Purpose |
 | --- | --- |
-| [`ig-finder.user.js`](ig-finder.user.js) | The installable userscript — the whole product |
+| [`ig-finder.user.js`](ig-finder.user.js) | The installable userscript, the whole product |
+| [`docs/assets/`](docs/assets/) | Banner, panel, and workflow images for this README |
 | [`README.md`](README.md) | This guide |
 | [`LICENSE`](LICENSE) | MIT License |
 | `.gitignore` | Ignores local files |
-
-The repository intentionally publishes only the installable `.user.js` file. Development sources, private backups, and local test files are not included.
 
 ## References
 
@@ -160,7 +191,7 @@ The repository intentionally publishes only the installable `.user.js` file. Dev
 
 ## Support
 
-If this saved you some manual scrolling, you can [support the creator](https://www.paypal.com/paypalme/muhammadfaiz0817). Bug reports and ideas are welcome in [Issues](https://github.com/fishmenfish/ig-finder/issues) — diagnostics text included, please.
+If this saved you some manual scrolling, you can [support the creator](https://www.paypal.com/paypalme/muhammadfaiz0817). Bug reports and ideas are welcome in [Issues](https://github.com/fishmenfish/ig-finder/issues), diagnostics text included, please.
 
 ## License
 

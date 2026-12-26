@@ -1,4 +1,4 @@
-# Instagram Non-Followers Finder 2.1.2
+# Instagram Non-Followers Finder 2.1.3
 
 ![Visitor Counter](https://anime-counter.lulushu.workers.dev/@fishmenfish?theme=flat&color=58A6FF&bg=0D1117&animation=pulse)
 
@@ -15,7 +15,7 @@ I am the original author of this script on [Greasy Fork](https://greasyfork.org/
 3. Copy the full file into a new Tampermonkey script.
 4. Save the script and reload Instagram.
 
-The panel should show **FINDER v2.1.2**. Start with a limit of 10 accounts to verify the connection.
+The panel should show **FINDER v2.1.3**. Start with a limit of 10 accounts to verify the connection.
 
 ## Usage
 
@@ -31,11 +31,9 @@ The scan limit is the number of following accounts checked, not the number of no
 
 ## Scan behavior
 
-The script reads following accounts from `/api/v1/friendships/{account}/following/` and continues pagination with `next_max_id` as the `max_id` parameter.
+The script reads following accounts from `/api/v1/friendships/{account}/following/` (up to the scan limit) and, when a page does not include follow-back status, reads the full followers list from `/api/v1/friendships/{account}/followers/`. Both lists continue pagination with `next_max_id` as the `max_id` parameter, and the comparison happens locally. The older per-account `/api/v1/friendships/show/{id}/` check is no longer used: on the web it now answers with an HTML redirect instead of JSON, and `show_many` does not include `followed_by`.
 
-When a page does not include follow-back status, the script checks `/api/v1/friendships/show/{id}/`. `followed_by` means the account follows you. `following` means you follow the account. Missing status is treated as unknown, so the account is excluded from unfollow actions and the scan is marked partial.
-
-An empty first page is verified through `/api/v1/users/{account}/info/`. An empty result is accepted only when the profile ID matches and `following_count` is zero. Positive counts, mismatched identity, incomplete data, empty continuation pages, and repeated cursors fail safely without replacing the previous saved scan.
+An empty following or followers list is verified through `/api/v1/users/{account}/info/`. An empty result is accepted only when the profile ID matches and the matching count is zero. Positive counts, mismatched identity, incomplete data, empty continuation pages, and repeated cursors fail safely without replacing the previous saved scan.
 
 ## Transport and diagnostics
 

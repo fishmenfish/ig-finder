@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Non-Followers Finder
 // @namespace    https://faizmuhhh
-// @version      2.1.2
+// @version      2.1.3
 // @description  Review non-followers with search, account-specific saved scans, export and controlled unfollow actions.
 // @author       faizmuhhh
 // @homepageURL  https://openuserjs.org/scripts/fishmanfish/Instagram_Non-Followers_Finder
@@ -120,8 +120,8 @@
       </style>
       <button id="launcher" class="primary" aria-expanded="false" aria-controls="panel"><span class="mark" aria-hidden="true">nf</span> Non-followers</button>
       <section id="panel" lang="en" role="region" aria-label="Non-followers finder" hidden>
-        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.1.2</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
-        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.1.2</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
+        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.1.3</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
+        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.1.3</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
         <div class="body">
           <div class="overview"><span id="count">0</span><span class="muted">accounts not following you back<br><span id="scanned">No scans yet</span></span></div>
           <details><summary>Scan settings & whitelist</summary><div class="settings">
@@ -140,12 +140,12 @@
           <div id="list"></div>
           <div class="pagination" id="pagination" hidden><button id="prev" class="small">Previous</button><span id="pageInfo"></span><button id="next" class="small">Next</button></div>
         </div>
-        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.1.2</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
+        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.1.3</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
       </section>`;
     document.body.appendChild(host);
     const $ = id => root.getElementById(id);
     function updateDiagnostic() {
-        $('diagnosticText').value = `IG Finder v2.1.2\nScan transport: ${diagnostic.transport}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nContent-Type: ${diagnostic.contentType} | Final path: ${diagnostic.finalPath}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
+        $('diagnosticText').value = `IG Finder v2.1.3\nScan transport: ${diagnostic.transport}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nContent-Type: ${diagnostic.contentType} | Final path: ${diagnostic.finalPath}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
     }
     const status = (message, error = false) => {
         const text = message || 'The browser returned an error without a message.';
@@ -153,7 +153,7 @@
         diagnostic.message = text; updateDiagnostic();
         if (error) $('diagnostics').open = true;
         // Log only our message, never cookies, request URLs with tokens, or response bodies.
-        if (error) console.error(`[IG Finder v2.1.2] ${text}`);
+        if (error) console.error(`[IG Finder v2.1.3] ${text}`);
     };
     const settings = read(settingsKey, {});
     for (const id of ['limit', 'delay', 'unfollowDelay', 'whitelist']) {
@@ -369,6 +369,54 @@
     function finish() { state.job = null; state.paused = false; state.stop = false; render(); }
     $('pause').onclick = () => { state.paused = !state.paused; status(state.paused ? 'Paused. Any in-flight request will finish first.' : 'Resuming…'); render(); };
     $('stop').onclick = () => { state.stop = true; state.paused = false; status(state.job === 'scan' ? 'Stopping scan…' : 'Stopping after the current request finishes…'); cancelRead?.(); render(); };
+    // friendships/show/{id}/ no longer returns JSON on the web (HTTP 200 HTML
+    // redirect to /), and show_many does not include followed_by. So the scan
+    // compares the following list against the followers list locally instead:
+    // both list endpoints still return JSON, and it needs far fewer requests
+    // than one check per account.
+    async function fetchFriendshipList(kind, limitCount, wait) {
+        const collected = [];
+        const seen = new Set();
+        const cursors = new Set();
+        let cursor = null;
+        while (limitCount == null || collected.length < limitCount) {
+            await checkpoint();
+            const count = limitCount == null ? 50 : Math.min(50, limitCount - collected.length);
+            const data = await request(`/api/v1/friendships/${account}/${kind}/?count=${count}&search_surface=follow_list_page${cursor ? `&max_id=${encodeURIComponent(cursor)}` : ''}`);
+            await checkpoint();
+            if (!Array.isArray(data.users)) throw new Error(`Instagram ${kind} list format changed: the response does not contain users. Scan stopped.`);
+            if (data.next_max_id != null && typeof data.next_max_id !== 'string') throw new Error('Invalid Instagram list cursor.');
+            if (!data.users.length) {
+                if (collected.length > 0 || data.next_max_id) throw new Error(`Instagram ${kind} pagination returned an empty page. Results are incomplete.`);
+                return collected;
+            }
+            const previousCount = collected.length;
+            for (const rawUser of data.users) {
+                if (limitCount != null && collected.length >= limitCount) break;
+                const user = normalizeUser(rawUser);
+                if (!user) throw new Error('Instagram returned incomplete account data. Scan stopped.');
+                if (seen.has(user.id)) continue;
+                seen.add(user.id);
+                collected.push({ user, follows: rawUser.friendship_status?.followed_by ?? rawUser.follows_viewer, following: rawUser.friendship_status?.following });
+            }
+            if (collected.length === previousCount) throw new Error(`Instagram ${kind} pagination is not advancing. Results are incomplete.`);
+            status(`Loading your ${kind} list… ${collected.length.toLocaleString()} loaded.`);
+            if (!data.next_max_id || (limitCount != null && collected.length >= limitCount)) break;
+            if (cursors.has(data.next_max_id)) throw new Error(`Instagram ${kind} pagination is not advancing. Results are incomplete.`);
+            cursors.add(data.next_max_id);
+            cursor = data.next_max_id;
+            await delay(wait);
+        }
+        return collected;
+    }
+    async function verifyEmptyList(kind, countField, wait) {
+        status(`${kind === 'following' ? 'Following' : 'Followers'} list is empty. Checking the count on your profile…`);
+        await delay(wait);
+        const profile = (await request(`/api/v1/users/${account}/info/`)).user;
+        await checkpoint();
+        if (!profile || String(profile.pk ?? profile.id) !== account || !Number.isInteger(profile[countField]) || profile[countField] < 0) throw new Error(`The ${kind} list is empty, but the ${kind} count could not be verified. This is not a valid scan result.`);
+        if (profile[countField] > 0) throw new Error(`Instagram returned an empty ${kind} list, but your profile shows ${profile[countField]} ${kind}. Data is unavailable; the scan has not succeeded.`);
+    }
     $('start').onclick = async () => {
         if (state.job) return;
         let started = false;
@@ -378,60 +426,26 @@
             assertAccount(); const limit = number('limit'); const wait = number('delay') * 1000;
             state.users = []; state.selected.clear(); state.checked = 0; state.total = limit; state.unknown = 0; state.timestamp = Date.now(); state.complete = false; state.page = 0;
             scanOutcome = 'scanning'; started = true; begin('scan'); status('Loading your following list… Each request has a 25-second timeout.');
-            let cursor = null; const cursors = new Set(); const seen = new Set();
-            while (state.checked < limit) {
-                await checkpoint();
-                // REST follow-list and friendship/show shapes: instagrapi/mixins/user.py.
-                const data = await request(`/api/v1/friendships/${account}/following/?count=${Math.min(50, limit - state.checked)}&search_surface=follow_list_page${cursor ? `&max_id=${encodeURIComponent(cursor)}` : ''}`);
-                await checkpoint();
-                if (!Array.isArray(data.users)) throw new Error('Instagram list format changed: the response does not contain users. Scan stopped.');
-                if (data.next_max_id != null && typeof data.next_max_id !== 'string') throw new Error('Invalid Instagram list cursor.');
-                if (!data.users.length) {
-                    if (state.checked > 0 || data.next_max_id) throw new Error('Instagram pagination returned an empty page. Results are incomplete.');
-                    status('Following list is empty. Checking the following count on your profile…');
-                    await delay(wait);
-                    const profile = (await request(`/api/v1/users/${account}/info/`)).user;
-                    await checkpoint();
-                    if (!profile || String(profile.pk ?? profile.id) !== account || !Number.isInteger(profile.following_count) || profile.following_count < 0) throw new Error('The following list is empty, but the following count could not be verified. This is not a valid scan result.');
-                    if (profile.following_count > 0) throw new Error(`Instagram returned an empty list, but your profile shows ${profile.following_count} following. Data is unavailable; the scan has not succeeded.`);
-                    break;
-                }
-                const previousCount = state.checked;
-                for (const rawUser of data.users) {
-                    if (state.checked >= limit) break;
-                    await checkpoint();
-                    const user = normalizeUser(rawUser);
-                    if (!user) throw new Error('Instagram returned incomplete account data. Scan stopped.');
-                    if (seen.has(user.id)) continue;
-                    let follows = rawUser.friendship_status?.followed_by ?? rawUser.follows_viewer;
-                    let following = rawUser.friendship_status?.following;
-                    if (typeof follows !== 'boolean') {
-                        status(`Checking follow-back for @${user.username} (${state.checked + 1}/${limit})…`);
-                        await delay(wait);
-                        let relationship = {};
-                        try { relationship = await request(`/api/v1/friendships/show/${user.id}/`); }
-                        catch (error) { if (error?.status !== 404) throw error; }
-                        await checkpoint();
-                        follows = relationship.followed_by;
-                        following = relationship.following;
-                    }
-                    seen.add(user.id); state.checked++;
-                    // Missing relationship data is unknown, never proof that someone does not follow back.
-                    if (following !== false && follows === false) state.users.push(user);
-                    else if (following !== false && follows !== true) state.unknown++;
-                    save(); render();
-                }
-                save(); render(); status(`${state.checked} accounts checked${state.unknown ? `; ${state.unknown} without follow-back data` : ''}.`);
-                if (state.checked === previousCount) throw new Error('Instagram pagination is not advancing. Partial results saved.');
-                if (!data.next_max_id || state.checked >= limit) break;
-                const next = data.next_max_id;
-                if (cursors.has(next)) throw new Error('Instagram pagination is not advancing. Partial results saved.');
-                cursors.add(next); cursor = next;
+            const candidates = await fetchFriendshipList('following', limit, wait);
+            if (!candidates.length) await verifyEmptyList('following', 'following_count', wait);
+            let followerIds = null;
+            if (candidates.some(candidate => typeof candidate.follows !== 'boolean')) {
+                status('Loading your followers list to compare…');
                 await delay(wait);
+                const followers = await fetchFriendshipList('followers', null, wait);
+                if (!followers.length && candidates.length) await verifyEmptyList('followers', 'follower_count', wait);
+                followerIds = new Set(followers.map(entry => entry.user.id));
             }
-            state.complete = state.unknown === 0; state.total = state.checked;
-            scanOutcome = state.complete ? 'complete' : 'partial results'; diagnostic.phase = state.complete ? 'Complete' : 'Incomplete follow-back status';
-            status(`${state.complete ? 'Scan complete' : 'Partial scan'}: ${state.checked} accounts checked, ${state.users.length} not following you back.${state.unknown ? ` ${state.unknown} accounts could not be verified and were excluded.` : ''}`, !state.complete);
+            await checkpoint();
+            for (const candidate of candidates) {
+                const follows = typeof candidate.follows === 'boolean' ? candidate.follows : followerIds.has(candidate.user.id);
+                state.checked++;
+                if (candidate.following !== false && follows === false) state.users.push(candidate.user);
+            }
+            state.complete = true; state.total = state.checked;
+            scanOutcome = 'complete'; diagnostic.phase = 'Complete';
+            save(); render();
+            status(`Scan complete: ${state.checked} accounts checked, ${state.users.length} not following you back.`);
         } catch (error) {
             const stopped = error?.name === 'AbortError';
             scanOutcome = stopped ? 'stopped' : 'scan failed';

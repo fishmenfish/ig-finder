@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="430" viewBox="0 0 1280 430" role="img" aria-label="Panel example">
+  <rect width="1280" height="430" rx="22" fill="#14101f"/>
+  <circle cx="42" cy="40" r="10" fill="#e06c5b"/><circle cx="76" cy="40" r="10" fill="#e3b341"/><circle cx="110" cy="40" r="10" fill="#7fb069"/>
+  <text x="640" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#9a8fb5" text-anchor="middle">ig-finder panel</text>
+  <g font-family="Consolas, monospace" font-size="21"><text x="42" y="110" fill="#ffffff">FINDER v2.2.0  ·  @yourusername</text><text x="42" y="152" fill="#9a8fb5">scan: following 842  ·  followers 731  ·  compared locally</text><text x="42" y="194" fill="#ff9ecb">[ Non-followers (164) ]  [ Fans (53) ]  [ Mutuals (678) ]</text><text x="42" y="236" fill="#ffffff">@some.account        verified · private        [Whitelist] [Unfollow]</text><text x="42" y="278" fill="#ffd166">@old.friend          NEW since last scan       [Whitelist] [Unfollow]</text><text x="42" y="320" fill="#ffffff">@renamed.page        was @old.name             [Whitelist] [Unfollow]</text><text x="42" y="362" fill="#9a8fb5">search, filter, sort, export CSV — nothing leaves your browser</text></g>
+</svg>

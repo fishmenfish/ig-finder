@@ -37,7 +37,7 @@ A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Ins
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) for your browser.
 2. Install the script, either from:
-   - **[Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder)** — recommended home for installs and updates, or
+   - **[Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder)** — recommended home for installs and updates, synced automatically from this repository, or
    - **[GitHub raw file](https://raw.githubusercontent.com/fishmenfish/ig-finder/main/ig-finder.user.js)** — always the latest version in this repo.
 
 > [!IMPORTANT]

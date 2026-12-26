@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="Instagram Non-Followers Finder banner">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1a1033"/><stop offset="0.55" stop-color="#3b1454"/><stop offset="1" stop-color="#7a1e4f"/>
+  </linearGradient></defs>
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <circle cx="108" cy="92" r="42" fill="none" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="108" cy="92" r="17" fill="none" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="136" cy="64" r="6" fill="#ffffff"/>
+  <text x="178" y="92" font-family="Segoe UI, Arial, sans-serif" font-size="50" font-weight="700" fill="#ffffff">Instagram Non-Followers Finder</text>
+  <text x="180" y="130" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#f3c6dd">Who does not follow you back? Find out inside Instagram.</text>
+  <g font-family="Consolas, monospace" font-size="20">
+    <rect x="64" y="186" width="1152" height="118" rx="16" fill="#120a24" opacity="0.86"/>
+    <text x="94" y="228" fill="#c9a7eb">$ ig-finder scan --check-all-following</text>
+    <text x="94" y="262" fill="#ffffff">following 842 · followers 731 · compared locally</text>
+    <text x="94" y="294" fill="#ff9ecb">non-followers 164 · fans 53 · mutuals 678 · new since last scan 3</text>
+  </g>
+</svg>

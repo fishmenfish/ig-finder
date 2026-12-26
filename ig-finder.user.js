@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram Non-Followers Finder
 // @namespace    https://faizmuhhh
-// @version      2.1.1
+// @version      2.1.2
 // @description  Review non-followers with search, account-specific saved scans, export and controlled unfollow actions.
 // @author       faizmuhhh
 // @homepageURL  https://openuserjs.org/scripts/fishmanfish/Instagram_Non-Followers_Finder
@@ -33,7 +33,7 @@
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const state = { users: [], selected: new Set(), job: null, paused: false, stop: false, checked: 0, total: 0, unknown: 0, timestamp: null, complete: false, page: 0 };
     const pageSize = 50;
-    const diagnostic = { phase: 'Ready', requests: 0, http: '-', response: '-', message: 'No scan requests yet.' };
+    const diagnostic = { phase: 'Ready', requests: 0, http: '-', response: '-', transport: '-', contentType: '-', finalPath: '-', message: 'No scan requests yet.' };
     let scanOutcome = '';
     let cancelRead = null;
     const errorText = error => typeof error?.message === 'string' && error.message ? error.message : typeof error === 'string' ? error : 'The browser returned an error without a message.';
@@ -105,7 +105,7 @@
         .scan-status { padding: 12px 24px; background: #eef3e8; border-bottom: 1px solid #d5dbce; max-height: 35dvh; overflow: auto; }
         #status { font-size: 13px; margin: 0; overflow-wrap: anywhere; color: #34472f; } #status[data-error=true] { color: #a13227; font-weight: 600; }
         #diagnostics { margin: 6px 0 0; border: 0; } #diagnostics summary { padding: 4px 0; }
-        #diagnosticText { min-height: 115px; font: 11px/1.5 Consolas, monospace; }
+        #diagnosticText { min-height: 132px; font: 11px/1.5 Consolas, monospace; }
         #search { margin-bottom: 8px; } .filters select { flex: 1; font-size: 12px; } .list-tools { justify-content: space-between; margin: 14px 0 6px; }
         .select-label { display: flex; align-items: center; gap: 7px; font-weight: 400; } input[type=checkbox] { width: 16px; height: 16px; accent-color: #244b36; margin: 0; cursor: pointer; }
         #list { border-block: 1px solid #dfe5d9; } .row { display: flex; gap: 11px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5e9e0; } .row:last-child { border-bottom: 0; }
@@ -120,8 +120,8 @@
       </style>
       <button id="launcher" class="primary" aria-expanded="false" aria-controls="panel"><span class="mark" aria-hidden="true">nf</span> Non-followers</button>
       <section id="panel" lang="en" role="region" aria-label="Non-followers finder" hidden>
-        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.1.1</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
-        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.1.1</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
+        <header><div><div class="eyebrow">INSTAGRAM / FINDER v2.1.2</div><h1>Who follows back?</h1><p class="muted">Review your connections. Manage your following.</p></div><button id="close" aria-label="Close panel">×</button></header>
+        <div class="scan-status"><p id="status" role="status" aria-live="polite">Ready to check the accounts you follow.</p><details id="diagnostics"><summary>Scan details · v2.1.2</summary><textarea id="diagnosticText" readonly aria-label="Scan diagnostics"></textarea></details></div>
         <div class="body">
           <div class="overview"><span id="count">0</span><span class="muted">accounts not following you back<br><span id="scanned">No scans yet</span></span></div>
           <details><summary>Scan settings & whitelist</summary><div class="settings">
@@ -140,12 +140,12 @@
           <div id="list"></div>
           <div class="pagination" id="pagination" hidden><button id="prev" class="small">Previous</button><span id="pageInfo"></span><button id="next" class="small">Next</button></div>
         </div>
-        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.1.1</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
+        <footer><div class="actions"><button id="bulk" class="danger" disabled>Unfollow selected (0)</button><button id="export" disabled>Export CSV</button></div><button id="load" class="small">Load saved results</button><p id="saved"></p><div class="credit"><span>Non-followers finder · v2.1.2</span><a href="https://www.paypal.com/paypalme/muhammadfaiz0817" target="_blank" rel="noopener noreferrer">Support creator ↗</a></div></footer>
       </section>`;
     document.body.appendChild(host);
     const $ = id => root.getElementById(id);
     function updateDiagnostic() {
-        $('diagnosticText').value = `IG Finder v2.1.1\nScan transport: ${typeof GM_xmlhttpRequest === 'function' ? 'Tampermonkey XHR' : 'browser fetch'}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
+        $('diagnosticText').value = `IG Finder v2.1.2\nScan transport: ${diagnostic.transport}\nStage: ${diagnostic.phase}\nRequest: ${diagnostic.requests} | HTTP: ${diagnostic.http}\nResponse: ${diagnostic.response}\nContent-Type: ${diagnostic.contentType} | Final path: ${diagnostic.finalPath}\nChecked: ${state.checked} | Unknown: ${state.unknown}\n${diagnostic.message}`;
     }
     const status = (message, error = false) => {
         const text = message || 'The browser returned an error without a message.';
@@ -153,7 +153,7 @@
         diagnostic.message = text; updateDiagnostic();
         if (error) $('diagnostics').open = true;
         // Log only our message, never cookies, request URLs with tokens, or response bodies.
-        if (error) console.error(`[IG Finder v2.1.1] ${text}`);
+        if (error) console.error(`[IG Finder v2.1.2] ${text}`);
     };
     const settings = read(settingsKey, {});
     for (const id of ['limit', 'delay', 'unfollowDelay', 'whitelist']) {
@@ -246,6 +246,17 @@
         while (remaining > 0) { await checkpoint(); const slice = Math.min(150, remaining); await sleep(slice); remaining -= slice; }
         await checkpoint();
     }
+    function parseJsonText(text) {
+        // Instagram web endpoints sometimes prefix JSON with an anti-hijacking guard.
+        const clean = String(text ?? '').replace(/^\uFEFF/, '').trim().replace(/^for\s*\(;;\);/, '').trim();
+        return JSON.parse(clean);
+    }
+    function describeNonJson(text) {
+        const head = String(text ?? '').trimStart().slice(0, 200).toLowerCase();
+        if (!head) return 'an empty response';
+        if (head.startsWith('<!doctype') || head.startsWith('<html') || head.includes('<body')) return 'an HTML page (login, challenge, or app shell) instead of JSON';
+        return 'a non-JSON response';
+    }
     async function request(path, method = 'GET') {
         await checkpoint();
         const csrf = cookie('csrftoken');
@@ -262,49 +273,96 @@
         const timeout = setTimeout(() => abort(new DOMException('Request timeout', 'TimeoutError')), 25000);
         if (method === 'GET') cancelRead = () => abort(new DOMException('Stopped', 'AbortError'));
         const endpoint = path.split('?')[0];
-        diagnostic.phase = `${method} ${endpoint}`; diagnostic.requests++; diagnostic.http = '-'; diagnostic.response = 'Waiting for response'; updateDiagnostic();
+        diagnostic.phase = `${method} ${endpoint}`; diagnostic.http = '-'; diagnostic.response = 'Waiting for response';
+        diagnostic.transport = '-'; diagnostic.contentType = '-'; diagnostic.finalPath = '-'; updateDiagnostic();
+        const url = `https://www.instagram.com${path}`;
+        // X-Requested-With matters: without it some /api/v1/ routes answer with the
+        // Instagram app shell (HTTP 200 + HTML) instead of JSON, which is exactly
+        // what broke friendships/show/ in v2.1.1.
+        const headers = {
+            Accept: 'application/json',
+            'X-IG-App-ID': '936619743392459',
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(csrf ? { 'X-CSRFToken': csrf } : {}),
+            ...(method === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {})
+        };
+        const fetchAttempt = async () => {
+            const response = await fetch(url, { method, credentials: 'include', signal: controller.signal, headers });
+            const text = await response.text();
+            return { status: response.status, ok: response.ok, text, contentType: response.headers.get('content-type') || '-', finalUrl: response.url || url, transport: 'browser fetch' };
+        };
+        const gmAttempt = () => new Promise((resolve, reject) => {
+            gmRequest = GM_xmlhttpRequest({
+                method: 'GET', url, headers, timeout: 25000, anonymous: false,
+                onload: result => resolve({
+                    status: result.status,
+                    ok: result.status >= 200 && result.status < 300,
+                    text: result.responseText || '',
+                    contentType: (String(result.responseHeaders || '').match(/^content-type:\s*([^\r\n]+)/im) || [])[1] || '-',
+                    finalUrl: result.finalUrl || url,
+                    transport: 'Tampermonkey XHR'
+                }),
+                onerror: () => reject(new Error('Extension request failed. Check Tampermonkey access to www.instagram.com and your browser connection.')),
+                ontimeout: () => reject(new DOMException('Request timeout', 'TimeoutError')),
+                onabort: () => reject(new DOMException('Stopped', 'AbortError'))
+            });
+        });
+        // Reads try the page session first (same cookies/headers as Instagram's own
+        // web app), then fall back to the userscript manager if fetch is blocked or
+        // returns non-JSON. POSTs are never automatically retried: a lost response
+        // may still have changed the account.
+        const attempts = method === 'GET' && typeof GM_xmlhttpRequest === 'function' ? [fetchAttempt, gmAttempt] : [fetchAttempt];
+        let lastError = null;
         try {
-            // POSTs are never automatically retried: a lost response may still have changed the account.
-            const url = `https://www.instagram.com${path}`;
-            const headers = { Accept: 'application/json', 'X-IG-App-ID': '936619743392459', ...(csrf ? { 'X-CSRFToken': csrf } : {}) };
-            // Use the userscript manager for reads; keep mutations on their existing session transport.
-            const transport = method === 'GET' && typeof GM_xmlhttpRequest === 'function'
-                ? new Promise((resolve, reject) => {
-                    gmRequest = GM_xmlhttpRequest({
-                        method: 'GET', url, headers, timeout: 25000,
-                        onload: result => resolve({
-                            ok: result.status >= 200 && result.status < 300,
-                            status: result.status,
-                            json: async () => JSON.parse(result.responseText)
-                        }),
-                        onerror: () => reject(new Error('Extension request failed. Check Tampermonkey access to www.instagram.com and your browser connection.')),
-                        ontimeout: () => reject(new DOMException('Request timeout', 'TimeoutError')),
-                        onabort: () => reject(new DOMException('Stopped', 'AbortError'))
-                    });
-                })
-                : fetch(url, { method, credentials: 'include', signal: controller.signal, headers });
-            const response = await Promise.race([transport, pending]);
-            assertAccount();
-            diagnostic.http = response.status; diagnostic.response = 'Reading response'; updateDiagnostic();
-            if (response.status === 429) throw new Error('Instagram rate limit reached (429). The process has stopped; try again later.');
-            if ([401, 403].includes(response.status)) throw new Error(`Instagram denied access (HTTP ${response.status}). Check your login or any verification prompts on Instagram.`);
-            if (!response.ok) throw new Error(`Request failed (HTTP ${response.status}). Try again later.`);
-            let data;
-            try { data = await Promise.race([response.json(), pending]); } catch (error) {
-                if (['AbortError', 'TimeoutError'].includes(error?.name)) throw error;
-                throw new Error('Instagram returned a non-JSON response. Check your login, then reload the page.');
+            for (let index = 0; index < attempts.length; index++) {
+                diagnostic.requests++; updateDiagnostic();
+                let raw;
+                try {
+                    raw = await Promise.race([attempts[index](), pending]);
+                } catch (error) {
+                    if (['AbortError', 'TimeoutError'].includes(error?.name) || index === attempts.length - 1) throw error;
+                    lastError = error;
+                    diagnostic.response = 'First transport failed; trying the other transport';
+                    updateDiagnostic();
+                    continue;
+                }
+                assertAccount();
+                diagnostic.http = raw.status;
+                diagnostic.transport = raw.transport;
+                diagnostic.contentType = raw.contentType;
+                try { diagnostic.finalPath = new URL(raw.finalUrl).pathname; } catch { diagnostic.finalPath = endpoint; }
+                diagnostic.response = 'Reading response'; updateDiagnostic();
+                if (raw.status === 429) throw Object.assign(new Error('Instagram rate limit reached (429). The process has stopped; try again later.'), { status: raw.status });
+                if ([401, 403].includes(raw.status)) throw Object.assign(new Error(`Instagram denied access (HTTP ${raw.status}). Check your login or any verification prompts on Instagram.`), { status: raw.status });
+                if (!raw.ok) throw Object.assign(new Error(`Request failed (HTTP ${raw.status}). Try again later.`), { status: raw.status });
+                let data;
+                try {
+                    data = parseJsonText(raw.text);
+                } catch {
+                    lastError = Object.assign(new Error(`Instagram returned ${describeNonJson(raw.text)} (HTTP ${raw.status}, ${raw.contentType}) via ${raw.transport}. Check your login or any verification prompt on Instagram, then reload the page.`), { status: raw.status, kind: 'non-json' });
+                    if (index < attempts.length - 1) {
+                        diagnostic.response = 'Non-JSON response; trying the other transport';
+                        updateDiagnostic();
+                        continue;
+                    }
+                    throw lastError;
+                }
+                if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Instagram returned empty or invalid JSON.');
+                const hasErrors = Array.isArray(data.errors) ? data.errors.length > 0 : Boolean(data.errors);
+                diagnostic.response = Array.isArray(data.users) ? `List: ${data.users.length} accounts; next page=${Boolean(data.next_max_id)}` : typeof data.followed_by === 'boolean' ? `Follow-back status available` : data.user ? 'Profile received' : 'JSON object without a list or follow-back status';
+                updateDiagnostic();
+                if (data.status === 'fail' || hasErrors || data.challenge || data.checkpoint_url) throw new Error('Instagram rejected the request or requires verification. Open Instagram to check.');
+                return data;
             }
-            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Instagram returned empty or invalid JSON.');
-            const hasErrors = Array.isArray(data.errors) ? data.errors.length > 0 : Boolean(data.errors);
-            diagnostic.response = Array.isArray(data.users) ? `List: ${data.users.length} accounts; next page=${Boolean(data.next_max_id)}` : typeof data.followed_by === 'boolean' ? `Follow-back status available` : data.user ? 'Profile received' : 'JSON object without a list or follow-back status';
-            updateDiagnostic();
-            if (data.status === 'fail' || hasErrors || data.challenge || data.checkpoint_url) throw new Error('Instagram rejected the request or requires verification. Open Instagram to check.');
-            return data;
+            throw lastError || new Error('The request failed without a response.');
         } catch (error) {
             if (error?.name === 'AbortError' && state.stop) throw error;
             if (['AbortError', 'TimeoutError'].includes(error?.name)) throw new Error(`${endpoint}: request timeout (25 seconds).${method === 'POST' ? ' Check Instagram before retrying; the change may already have been processed.' : ' Check the extension access to Instagram and your browser connection.'}`);
             if (error instanceof TypeError) throw new Error(`${endpoint}: the request failed or the browser could not read the response. Check this request in the Network tab for connection, blocker, or CORS errors.`);
-            throw new Error(`${endpoint}: ${errorText(error)}`);
+            const wrapped = new Error(`${endpoint}: ${errorText(error)}`);
+            if (typeof error?.status === 'number') wrapped.status = error.status;
+            if (error?.kind) wrapped.kind = error.kind;
+            throw wrapped;
         } finally { clearTimeout(timeout); cancelRead = null; }
     }
     function begin(job) { state.job = job; state.stop = false; state.paused = false; render(); }
@@ -350,7 +408,9 @@
                     if (typeof follows !== 'boolean') {
                         status(`Checking follow-back for @${user.username} (${state.checked + 1}/${limit})…`);
                         await delay(wait);
-                        const relationship = await request(`/api/v1/friendships/show/${user.id}/`);
+                        let relationship = {};
+                        try { relationship = await request(`/api/v1/friendships/show/${user.id}/`); }
+                        catch (error) { if (error?.status !== 404) throw error; }
                         await checkpoint();
                         follows = relationship.followed_by;
                         following = relationship.following;
@@ -392,7 +452,7 @@
             begin('unfollow'); started = true;
             for (const user of targets) {
                 await checkpoint(); status(`Unfollow @${user.username} (${done + 1}/${targets.length})…`);
-                const result = await request(`/web/friendships/${user.id}/unfollow/`, 'POST');
+                const result = await request(`/api/v1/friendships/destroy/${user.id}/`, 'POST');
                 if (result.status !== 'ok' || result.friendship_status?.following === true) throw new Error(`Unfollow @${user.username} was not confirmed by Instagram.`);
                 state.users = state.users.filter(item => item.id !== user.id); state.selected.delete(user.id); done++; save(); render();
                 if (done < targets.length) await delay(wait);

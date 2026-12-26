@@ -1,4 +1,4 @@
-# Instagram Non-Followers Finder 2.1.1
+# Instagram Non-Followers Finder 2.1.2
 
 ![Visitor Counter](https://anime-counter.lulushu.workers.dev/@fishmenfish?theme=flat&color=58A6FF&bg=0D1117&animation=pulse)
 
@@ -15,7 +15,7 @@ I am the original author of this script on [Greasy Fork](https://greasyfork.org/
 3. Copy the full file into a new Tampermonkey script.
 4. Save the script and reload Instagram.
 
-The panel should show **FINDER v2.1.1**. Start with a limit of 10 accounts to verify the connection.
+The panel should show **FINDER v2.1.2**. Start with a limit of 10 accounts to verify the connection.
 
 ## Usage
 
@@ -39,9 +39,9 @@ An empty first page is verified through `/api/v1/users/{account}/info/`. An empt
 
 ## Transport and diagnostics
 
-GET requests use `GM_xmlhttpRequest` when available and are restricted to `www.instagram.com`. Managers without that API use `fetch`. The `@sandbox DOM` declaration allows the script to run in the extension context. Unfollow requests use the page session and are not automatically retried.
+GET requests use the page session (`fetch` with credentials) first, with the same `X-IG-App-ID` and `X-Requested-With` headers Instagram's web app sends; without `X-Requested-With`, some `/api/v1/` routes answer with the app-shell HTML page (HTTP 200) instead of JSON. If fetch is blocked or returns non-JSON, the script falls back to `GM_xmlhttpRequest`, restricted to `www.instagram.com`. The `@sandbox DOM` declaration allows the script to run in the extension context. Unfollow requests use `/api/v1/friendships/destroy/{id}/` on the page session and are not automatically retried.
 
-A 25-second timeout releases a stuck request. HTTP errors, rate limits, challenges, and account changes stop the scan. When a scan fails, the details panel shows the stage, transport, request count, HTTP status, and a safe response summary. Cookies, tokens, and account response bodies are never logged.
+A 25-second timeout releases a stuck request. HTTP errors, rate limits, challenges, and account changes stop the scan. When a scan fails, the details panel shows the stage, transport, request count, HTTP status, content type, final path, and a safe response summary. Cookies, tokens, and account response bodies are never logged.
 
 ## Repository files
 

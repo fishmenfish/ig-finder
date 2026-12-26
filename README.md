@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-2.1.3-244b36?style=flat-square)](ig-finder.user.js)
 [![Userscript](https://img.shields.io/badge/userscript-Tampermonkey-00485B?style=flat-square)](https://www.tampermonkey.net/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000?style=flat-square)](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder)
+[![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000?style=flat-square)](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)
 
 ![Visitor Counter](https://anime-counter.lulushu.workers.dev/@fishmenfish?theme=flat&color=58A6FF&bg=0D1117&animation=pulse)
 
@@ -37,11 +37,11 @@ A lightweight Tampermonkey userscript that adds a **Non-followers** panel to Ins
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) for your browser.
 2. Install the script, either from:
-   - **[Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder)** — recommended home for installs and updates, synced automatically from this repository, or
+   - **[Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder)** — recommended home for installs and updates, synced automatically from this repository, or
    - **[GitHub raw file](https://raw.githubusercontent.com/fishmenfish/ig-finder/main/ig-finder.user.js)** — always the latest version in this repo.
 
 > [!IMPORTANT]
-> **Coming from OpenUserJS? Please move to [Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder).** Future updates land there first, and the OpenUserJS listing may lag behind or stop receiving new versions. Reinstalling from Greasy Fork keeps your Tampermonkey update checks pointed at the maintained listing — your saved scans and settings stay in your browser either way.
+> **Coming from OpenUserJS? Please move to [Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder).** Future updates land there first, and the OpenUserJS listing may lag behind or stop receiving new versions. Reinstalling from Greasy Fork keeps your Tampermonkey update checks pointed at the maintained listing — your saved scans and settings stay in your browser either way.
 3. Open [instagram.com](https://www.instagram.com/) and log in.
 4. Look for the **Non-followers** button in the bottom-right corner. The panel header should read **FINDER v2.1.3**.
 
@@ -135,7 +135,7 @@ One file, readable source, no install permissions beyond the userscript manager 
 
 ## Authorship and project continuity
 
-I am the original author of this script on [Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder). This repository moved to a new GitHub account because I lost authentication access to the old account and can no longer sign in. The new repository keeps development and updates active. Installs and updates are moving to [Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder); the older [OpenUserJS](https://openuserjs.org/scripts/fishmanfish/Instagram_Non-Followers_Finder) listing (published with the `membership` antifeature, because the script requires an Instagram account) may lag behind, so OpenUserJS users should reinstall from Greasy Fork.
+I am the original author of this script on [Greasy Fork](https://greasyfork.org/en/scripts/537246-instagram-non-followers-finder). This repository moved to a new GitHub account because I lost authentication access to the old account and can no longer sign in. The new repository keeps development and updates active. Installs and updates are moving to [Greasy Fork](https://greasyfork.org/en/scripts/595781-instagram-non-followers-finder); the older [OpenUserJS](https://openuserjs.org/scripts/fishmanfish/Instagram_Non-Followers_Finder) listing (published with the `membership` antifeature, because the script requires an Instagram account) may lag behind, so OpenUserJS users should reinstall from Greasy Fork.
 
 ## Repository files
 
